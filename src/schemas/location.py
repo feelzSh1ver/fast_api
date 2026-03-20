@@ -2,17 +2,20 @@ from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Optional
 
-class BaseModelSchema(BaseModel):
-    is_published: bool = Field(
-        True, 
-        description="Опубликовано. Снимите галочку, чтобы скрыть публикацию."
-    )
-    created_at: datetime = Field(default_factory=datetime.now)
-
-class LocationCreate(BaseModelSchema):
+class LocationBase(BaseModel):
     name: str = Field(max_length=256)
 
+class LocationCreate(LocationBase):
+    is_published: bool = True
 
-class LocationUpdate(BaseModelSchema):
+class LocationUpdate(BaseModel):
     name: Optional[str] = Field(None, max_length=256)
     is_published: Optional[bool] = None
+
+class Location(LocationBase):
+    id: int
+    is_published: bool
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

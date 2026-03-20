@@ -27,3 +27,11 @@ class CategoryUpdate(BaseModelSchema):
         pattern=r'^[a-zA-Z0-9_-]+$'
     )
     is_published: Optional[bool] = None
+
+
+class Category(CategoryCreate):
+    id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True

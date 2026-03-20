@@ -1,21 +1,21 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional
-from .users import User
 
-class Comment(BaseModel):
-    id: Optional[int] = None
+class CommentBase(BaseModel):
     post_id: int
-    author: User
-    text: str
-    created_at: datetime = Field(default_factory=datetime.now)
-
-
-class CommentCreate(BaseModel):
-    post_id: int
+    author_id: int
     text: str
 
+class CommentCreate(CommentBase):
+    pass
 
 class CommentUpdate(BaseModel):
     text: Optional[str] = None
 
+class Comment(CommentBase):
+    id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
