@@ -1,3 +1,5 @@
 fastapi[all]
 requests
 sqlalchemy
+bcrypt>=4.0.0
+passlib[bcrypt]>=1.7.4

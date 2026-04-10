@@ -1,52 +1,51 @@
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from src.infrastructure.sqlite.models.post import Post
+from src.core.exceptions.database_exceptions import (
+    PostNotFoundError, DatabaseError
+)
 
 class PostRepository:
     def __init__(self):
         self.model = Post
 
-    def get_by_id(self, session: Session, post_id: int) -> Optional[Post]:
-        return session.get(self.model, post_id)
-
-    def get_by_author(self, session: Session, author_id: int, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).filter(self.model.author_id == author_id).offset(skip).limit(limit).all()
-
-    def get_by_category(self, session: Session, category_id: int, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).filter(self.model.category_id == category_id).offset(skip).limit(limit).all()
-
-    def get_by_location(self, session: Session, location_id: int, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).filter(self.model.location_id == location_id).offset(skip).limit(limit).all()
-
-    def get_all(self, session: Session, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).offset(skip).limit(limit).all()
-
-    def get_published(self, session: Session, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).filter(self.model.is_published == True).offset(skip).limit(limit).all()
-
-    def search(self, session: Session, query: str, skip: int = 0, limit: int = 100) -> List[Post]:
-        return session.query(self.model).filter(
-            self.model.title.contains(query) | self.model.text.contains(query)
-        ).offset(skip).limit(limit).all()
-
-    def create(self, session: Session, data: Dict[str, Any]) -> Post:
-        obj = self.model(**data)
-        session.add(obj)
-        session.flush()
-        return obj
-
-    def update(self, session: Session, post_id: int, data: Dict[str, Any]) -> Optional[Post]:
-        obj = self.get_by_id(session, post_id)
+    def get_by_id(self, session: Session, post_id: int) -> Post:
+        obj = session.get(self.model, post_id)
         if not obj:
-            return None
-        for field, value in data.items():
-            if hasattr(obj, field) and value is not None:
-                setattr(obj, field, value)
+            raise PostNotFoundError(f"Пост с ID {post_id} не найден")
         return obj
+
+    def get_all(self, session: Session) -> List[Post]:
+        return session.query(self.model).all()
+
+    def create(self, session: Session, post_data) -> Post:
+        try:
+            data = post_data.dict()
+            obj = self.model(**data)
+            session.add(obj)
+            session.commit()
+            session.refresh(obj)
+            return obj
+        except IntegrityError as e:
+            session.rollback()
+            raise DatabaseError("Ошибка целостности данных при создании поста")
+
+    def update(self, session: Session, post_id: int, post_data) -> Post:
+        obj = self.get_by_id(session, post_id)
+        update_dict = post_data.dict(exclude_unset=True)
+        for key, value in update_dict.items():
+            setattr(obj, key, value)
+        try:
+            session.commit()
+            session.refresh(obj)
+            return obj
+        except IntegrityError as e:
+            session.rollback()
+            raise DatabaseError("Ошибка целостности данных при обновлении поста")
 
     def delete(self, session: Session, post_id: int) -> bool:
         obj = self.get_by_id(session, post_id)
-        if obj:
-            session.delete(obj)
-            return True
-        return False
+        session.delete(obj)
+        session.commit()
+        return True

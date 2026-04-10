@@ -1,29 +1,35 @@
 from src.infrastructure.sqlite.database import database
 from src.infrastructure.sqlite.repositories.category_repository import CategoryRepository
-from src.schemas.category import CategoryUpdate, Category as CategorySchema
+from src.schemas.category import Category, CategoryUpdate
+from src.core.exceptions.database_exceptions import (
+    CategoryNotFoundError as DBCategoryNotFoundError,
+    CategoryAlreadyExistsError as DBCategoryAlreadyExistsError
+)
+from src.core.exceptions.domain_exceptions import (
+    CategoryNotFoundError,
+    CategoryAlreadyExistsError
+)
 
 class UpdateCategoryUseCase:
     def __init__(self):
         self._database = database
         self._repo = CategoryRepository()
 
-    async def execute(self, category_id: int, category_data: CategoryUpdate) -> CategorySchema:
-        with self._database.session() as session:
-            existing = self._repo.get_by_id(session, category_id)
-            if not existing:
-                raise ValueError(f"Категория с ID {category_id} не найдена")
-            
-        
-            if category_data.slug and category_data.slug != existing.slug:
-                slug_exists = self._repo.get_by_slug(session, category_data.slug)
-                if slug_exists:
-                    raise ValueError(f"Категория со slug '{category_data.slug}' уже существует")
-            
+    async def execute(self, category_id: int, category_data: CategoryUpdate) -> Category:
+        try:
+            with self._database.session() as session:
+                try:
+                    existing_category = self._repo.get_by_id(session, category_id)
+                except DBCategoryNotFoundError:
+                    raise CategoryNotFoundError(f"id={category_id}")
 
-            update_data = category_data.model_dump(exclude_unset=True)  
+                # Если slug изменён, проверяем уникальность
+                if category_data.slug is not None and category_data.slug != existing_category.slug:
+                    same_slug = self._repo.get_by_slug(session, category_data.slug)
+                    if same_slug:
+                        raise CategoryAlreadyExistsError("slug", category_data.slug)
 
-            
-
-            category = self._repo.update(session, category_id, update_data)
-            
-        return CategorySchema.model_validate(category)
+                updated_category = self._repo.update(session, category_id, category_data)
+                return Category.model_validate(updated_category)
+        except DBCategoryAlreadyExistsError as e:
+            raise CategoryAlreadyExistsError("slug", category_data.slug) from e

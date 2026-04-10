@@ -1,32 +1,45 @@
-# src/domain/comment/use_cases/create_comment.py
-from fastapi import HTTPException, status
 from src.infrastructure.sqlite.database import database
 from src.infrastructure.sqlite.repositories.comment_repository import CommentRepository
+from src.infrastructure.sqlite.repositories.user_repository import UserRepository
+from src.infrastructure.sqlite.repositories.post_repository import PostRepository
 from src.schemas.comment import Comment, CommentCreate
+from src.core.exceptions.database_exceptions import (
+    UserNotFoundError as DBUserNotFoundError,
+    PostNotFoundError as DBPostNotFoundError,
+    DatabaseError
+)
+from src.core.exceptions.domain_exceptions import (
+    PostAuthorNotFoundError,
+    PostNotFoundError
+)
 
 class CreateCommentUseCase:
     def __init__(self):
         self._database = database
-        self._repo = CommentRepository()
+        self._comment_repo = CommentRepository()
+        self._user_repo = UserRepository()
+        self._post_repo = PostRepository()
 
     async def execute(self, comment_data: CommentCreate) -> Comment:
         try:
             with self._database.session() as session:
-                data = comment_data.model_dump()
-                comment = self._repo.create(session, data)
-                session.commit()
-                
-                comment_dict = {
-                    'id': comment.id,
-                    'text': comment.text,
-                    'author_id': comment.author_id,
-                    'post_id': comment.post_id,
-                    'created_at': comment.created_at,
-                    'is_published': getattr(comment, 'is_published', True)
-                }
-                return Comment.model_validate(comment_dict)
-        except HTTPException:
-            raise
-        except Exception as e:
-            print(f"Ошибка при создании комментария: {e}")
+                # Проверяем существование автора
+                try:
+                    self._user_repo.get_by_id(session, comment_data.author_id)
+                except DBUserNotFoundError:
+                    raise PostAuthorNotFoundError(comment_data.author_id)
+
+                # Проверяем существование поста
+                try:
+                    self._post_repo.get_by_id(session, comment_data.post_id)
+                except DBPostNotFoundError:
+                    raise PostNotFoundError(f"id={comment_data.post_id}")
+
+                # Создаём комментарий
+                new_comment = self._comment_repo.create(session, comment_data)
+                return Comment.model_validate(new_comment)
+
+        except DatabaseError as e:
+            # Обогащаем контекстом и пробрасываем дальше
+            e.detail = f"{e.detail} (operation: create_comment, author_id: {comment_data.author_id}, post_id: {comment_data.post_id})"
             raise

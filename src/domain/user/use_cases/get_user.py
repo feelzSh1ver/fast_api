@@ -8,11 +8,7 @@ class GetUsersUseCase:
         self._database = database
         self._repo = UserRepository()
 
-    async def execute(self, skip: int = 0, limit: int = 100) -> List[User]:
-        try:
-            with self._database.session() as session:
-                users = self._repo.get_all(session, skip=skip, limit=limit)
-                return [User.model_validate(u) for u in users]
-        except Exception as e:
-            print(f"Ошибка при получении списка пользователей: {e}")
-            raise
+    async def execute(self) -> List[User]:
+        with self._database.session() as session:
+            users = self._repo.get_all(session)
+            return [User.model_validate(u) for u in users]

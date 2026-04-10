@@ -1,37 +1,40 @@
-from pydantic import BaseModel, Field
-from datetime import datetime
+from pydantic import BaseModel, Field, validator
 from typing import Optional
 
-class BaseModelSchema(BaseModel):
-    is_published: bool = Field(
-        True, 
-        description="Опубликовано. Снимите галочку, чтобы скрыть публикацию."
-    )
-    created_at: datetime = Field(default_factory=datetime.now)
+class CategoryBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=256)
+    description: Optional[str] = ""
 
+    @validator('title')
+    def title_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError('Название категории не может быть пустым')
+        return v
 
-class CategoryCreate(BaseModelSchema):
-    title: str = Field(max_length=256)
-    description: str
+class CategoryCreate(CategoryBase):
     slug: str = Field(
+        ...,
         pattern=r'^[a-zA-Z0-9_-]+$',
         description="Идентификатор страницы для URL; разрешены символы латиницы, цифры, дефис и подчёркивание."
     )
 
-
-class CategoryUpdate(BaseModelSchema):
-    title: Optional[str] = Field(None, max_length=256)
+class CategoryUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=256)
     description: Optional[str] = None
     slug: Optional[str] = Field(
-        None, 
+        None,
         pattern=r'^[a-zA-Z0-9_-]+$'
     )
-    is_published: Optional[bool] = None
 
+    @validator('title')
+    def title_not_empty(cls, v):
+        if v is not None and not v.strip():
+            raise ValueError('Название категории не может быть пустым')
+        return v
 
-class Category(CategoryCreate):
+class Category(CategoryBase):
     id: int
-    created_at: datetime
+    slug: str
 
     class Config:
         from_attributes = True

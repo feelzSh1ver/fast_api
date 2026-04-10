@@ -1,41 +1,46 @@
-from fastapi import APIRouter, status
-from typing import List
-
+from fastapi import APIRouter, status, HTTPException
 from src.schemas.users import User, UserCreate, UserUpdate
-from src.domain.user.use_cases.get_user_by_id import GetUserByIdUseCase
 from src.domain.user.use_cases.get_user import GetUsersUseCase
+from src.domain.user.use_cases.get_user_by_id import GetUserByIdUseCase
 from src.domain.user.use_cases.create_user import CreateUserUseCase
 from src.domain.user.use_cases.update_user import UpdateUserUseCase
 from src.domain.user.use_cases.delete_user import DeleteUserUseCase
+from src.core.exceptions.domain_exceptions import (
+    UserNotFoundError, UserAlreadyExistsError
+)
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+@router.get("/", response_model=list[User])
+async def get_users():
+    return await GetUsersUseCase().execute()
 
-@router.get("/", response_model=List[User], status_code=status.HTTP_200_OK)
-async def get_users(skip: int = 0, limit: int = 100):
-    use_case = GetUsersUseCase()
-    return await use_case.execute(skip=skip, limit=limit)
-
-
-@router.get("/{user_id}", response_model=User, status_code=status.HTTP_200_OK)
-async def get_user(user_id: int):
-    use_case = GetUserByIdUseCase()
-    return await use_case.execute(user_id=user_id)
-
+@router.get("/{user_id}", response_model=User)
+async def get_user_by_id(user_id: int):
+    try:
+        return await GetUserByIdUseCase().execute(user_id=user_id)
+    except UserNotFoundError as e:
+        raise HTTPException(status_code=404, detail=e.detail)
 
 @router.post("/", response_model=User, status_code=status.HTTP_201_CREATED)
-async def create_user(user: UserCreate):
-    use_case = CreateUserUseCase()
-    return await use_case.execute(user_data=user)
+async def create_user(user_data: UserCreate):
+    try:
+        return await CreateUserUseCase().execute(user_data=user_data)
+    except UserAlreadyExistsError as e:
+        raise HTTPException(status_code=409, detail=e.detail)
 
+@router.put("/{user_id}", response_model=User)
+async def update_user(user_id: int, user_data: UserUpdate):
+    try:
+        return await UpdateUserUseCase().execute(user_id=user_id, user_data=user_data)
+    except UserNotFoundError as e:
+        raise HTTPException(status_code=404, detail=e.detail)
+    except UserAlreadyExistsError as e:
+        raise HTTPException(status_code=409, detail=e.detail)
 
-@router.put("/{user_id}", response_model=User, status_code=status.HTTP_200_OK)
-async def update_user(user_id: int, user: UserUpdate):
-    use_case = UpdateUserUseCase()
-    return await use_case.execute(user_id=user_id, user_data=user)
-
-
-@router.delete("/{user_id}", status_code=status.HTTP_200_OK)
+@router.delete("/{user_id}")
 async def delete_user(user_id: int):
-    use_case = DeleteUserUseCase()
-    return await use_case.execute(user_id=user_id)
+    try:
+        return await DeleteUserUseCase().execute(user_id=user_id)
+    except UserNotFoundError as e:
+        raise HTTPException(status_code=404, detail=e.detail)

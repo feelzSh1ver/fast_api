@@ -1,26 +1,42 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, EmailStr, validator
+import re
 from typing import Optional
 
-class User(BaseModel):
-    id: Optional[int] = None
-    username: str
-    email: str 
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    
-    class Config:
-        from_attributes = True
-
 class UserCreate(BaseModel):
-    username: str
-    email: str  
-    password: str
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
+    username: str = Field(..., min_length=3, max_length=150)
+    email: EmailStr
+    password: str = Field(..., min_length=8, max_length=64)
+
+    @validator('password')
+    def validate_password_strength(cls, v):
+        if not re.search(r'[A-Z]', v):
+            raise ValueError('Пароль должен содержать хотя бы одну заглавную букву')
+        if not re.search(r'[a-z]', v):
+            raise ValueError('Пароль должен содержать хотя бы одну строчную букву')
+        if not re.search(r'[0-9]', v):
+            raise ValueError('Пароль должен содержать хотя бы одну цифру')
+        return v
 
 class UserUpdate(BaseModel):
-    username: Optional[str] = None
-    email: Optional[str] = None  
-    password: Optional[str] = None
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
+    username: Optional[str] = Field(None, min_length=3, max_length=150)
+    email: Optional[EmailStr] = None
+    password: Optional[str] = Field(None, min_length=8, max_length=64)
+
+    @validator('password')
+    def validate_password_strength(cls, v):
+        if v is not None:
+            if not re.search(r'[A-Z]', v):
+                raise ValueError('Пароль должен содержать хотя бы одну заглавную букву')
+            if not re.search(r'[a-z]', v):
+                raise ValueError('Пароль должен содержать хотя бы одну строчную букву')
+            if not re.search(r'[0-9]', v):
+                raise ValueError('Пароль должен содержать хотя бы одну цифру')
+        return v
+
+class User(BaseModel):
+    id: int
+    username: str
+    email: str
+
+    class Config:
+        from_attributes = True

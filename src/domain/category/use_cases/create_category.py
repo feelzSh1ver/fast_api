@@ -1,7 +1,8 @@
-from fastapi import HTTPException, status
 from src.infrastructure.sqlite.database import database
 from src.infrastructure.sqlite.repositories.category_repository import CategoryRepository
 from src.schemas.category import Category, CategoryCreate
+from src.core.exceptions.database_exceptions import CategoryAlreadyExistsError as DBCategoryAlreadyExistsError
+from src.core.exceptions.domain_exceptions import CategoryAlreadyExistsError
 
 class CreateCategoryUseCase:
     def __init__(self):
@@ -11,25 +12,12 @@ class CreateCategoryUseCase:
     async def execute(self, category_data: CategoryCreate) -> Category:
         try:
             with self._database.session() as session:
-                data = category_data.model_dump()
-                category = self._repo.create(session, data) 
-                session.commit()
-                
-                category_dict = {
-                    'id': category.id,
-                    'name': category.name,
-                    'created_at': category.created_at,
-                    'is_published': getattr(category, 'is_published', True),
-                }
-                
-                if hasattr(category, 'description') and category.description is not None:
-                    category_dict['description'] = category.description
-                if hasattr(category, 'updated_at') and category.updated_at is not None:
-                    category_dict['updated_at'] = category.updated_at
-                
-                return Category.model_validate(category_dict)
-        except HTTPException:
-            raise
-        except Exception as e:
-            print(f"Ошибка при создании категории: {e}")
-            raise
+                # Проверяем уникальность slug (теперь category_data.slug существует)
+                existing = self._repo.get_by_slug(session, category_data.slug)
+                if existing:
+                    raise CategoryAlreadyExistsError("slug", category_data.slug)
+
+                new_category = self._repo.create(session, category_data)
+                return Category.model_validate(new_category)
+        except DBCategoryAlreadyExistsError as e:
+            raise CategoryAlreadyExistsError("slug", category_data.slug) from e
