@@ -1,5 +1,4 @@
 from contextlib import contextmanager
-
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
@@ -8,23 +7,36 @@ from sqlalchemy.ext.declarative import declarative_base
 class Database:
     def __init__(self):
         self._db_url = "sqlite:///./db.sqlite3"
-        self._engine = create_engine(self._db_url)
+        self._engine = create_engine(
+            self._db_url,
+            connect_args={"check_same_thread": False}
+        )
+
+        self.SessionLocal = sessionmaker(
+            autocommit=False,
+            autoflush=False,
+            bind=self._engine,
+            expire_on_commit=False
+        )
 
     @contextmanager
     def session(self):
-        connection = self._engine.connect()
-
-        Session = sessionmaker(bind=self._engine)
-        session = Session()
-
+        session = self.SessionLocal()
         try:
             yield session
             session.commit()
-            connection.close()
         except Exception:
             session.rollback()
             raise
+        finally:
+            session.close()
 
 
 database = Database()
 Base = declarative_base()
+
+
+def get_db():
+    """FastAPI dependency to get database session."""
+    with database.session() as session:
+        yield session

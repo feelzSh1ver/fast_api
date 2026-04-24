@@ -45,6 +45,19 @@ class CommentNotFoundError(DomainError):
     def __init__(self, identifier: str):
         super().__init__(f"Комментарий с {identifier} не найден")
 
+# Аутентификация
+class AuthenticationError(DomainError):
+    def __init__(self, detail: str = "Неверные учетные данные"):
+        super().__init__(detail)
+
+class InvalidTokenError(DomainError):
+    def __init__(self, detail: str = "Недействительный токен"):
+        super().__init__(detail)
+
+class TokenExpiredError(DomainError):
+    def __init__(self):
+        super().__init__("Токен истек")
+
 # Валидация
 class ValidationError(DomainError):
     pass

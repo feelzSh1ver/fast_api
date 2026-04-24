@@ -1,4 +1,3 @@
-from passlib.context import CryptContext
 from src.infrastructure.sqlite.database import database
 from src.infrastructure.sqlite.repositories.user_repository import UserRepository
 from src.schemas.users import User, UserUpdate
@@ -10,14 +9,8 @@ from src.core.exceptions.domain_exceptions import (
     UserNotFoundError,
     UserAlreadyExistsError
 )
+from src.core.security import hash_password
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-def truncate_password(password: str, max_bytes: int = 72) -> str:
-    encoded = password.encode('utf-8')
-    if len(encoded) <= max_bytes:
-        return password
-    return encoded[:max_bytes].decode('utf-8', errors='ignore')
 
 class UpdateUserUseCase:
     def __init__(self):
@@ -45,8 +38,7 @@ class UpdateUserUseCase:
 
                 update_dict = user_data.dict(exclude_unset=True)
                 if "password" in update_dict:
-                    truncated = truncate_password(update_dict["password"])
-                    update_dict["password"] = pwd_context.hash(truncated)
+                    update_dict["password"] = hash_password(update_dict["password"])
 
                 updated_user = self._repo.update(session, user_id, UserUpdate(**update_dict))
                 return User.model_validate(updated_user)

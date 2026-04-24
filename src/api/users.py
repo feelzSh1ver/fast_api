@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, status, HTTPException, Depends
 from src.schemas.users import User, UserCreate, UserUpdate
 from src.domain.user.use_cases.get_user import GetUsersUseCase
 from src.domain.user.use_cases.get_user_by_id import GetUserByIdUseCase
@@ -8,15 +8,18 @@ from src.domain.user.use_cases.delete_user import DeleteUserUseCase
 from src.core.exceptions.domain_exceptions import (
     UserNotFoundError, UserAlreadyExistsError
 )
+from src.api.auth_dependencies import get_current_user, allow_admin_only
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
-@router.get("/", response_model=list[User])
+@router.get("/", response_model=list[User], dependencies=[Depends(allow_admin_only)])
 async def get_users():
+    """Только админ видит всех"""
     return await GetUsersUseCase().execute()
 
 @router.get("/{user_id}", response_model=User)
-async def get_user_by_id(user_id: int):
+async def get_user_by_id(user_id: int, current_user: User = Depends(get_current_user)):
+    """Любой авторизованный может смотреть профиль (или добавьте проверку на владельца)"""
     try:
         return await GetUserByIdUseCase().execute(user_id=user_id)
     except UserNotFoundError as e:
@@ -29,17 +32,9 @@ async def create_user(user_data: UserCreate):
     except UserAlreadyExistsError as e:
         raise HTTPException(status_code=409, detail=e.detail)
 
-@router.put("/{user_id}", response_model=User)
-async def update_user(user_id: int, user_data: UserUpdate):
-    try:
-        return await UpdateUserUseCase().execute(user_id=user_id, user_data=user_data)
-    except UserNotFoundError as e:
-        raise HTTPException(status_code=404, detail=e.detail)
-    except UserAlreadyExistsError as e:
-        raise HTTPException(status_code=409, detail=e.detail)
-
-@router.delete("/{user_id}")
+@router.delete("/{user_id}", dependencies=[Depends(allow_admin_only)])
 async def delete_user(user_id: int):
+    """Только админ может удалять"""
     try:
         return await DeleteUserUseCase().execute(user_id=user_id)
     except UserNotFoundError as e:
