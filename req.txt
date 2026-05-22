@@ -1,5 +1,0 @@
-fastapi[all]
-requests
-sqlalchemy
-bcrypt>=4.0.0
-PyJWT>=2.8.0

@@ -2,13 +2,14 @@ import asyncio
 import uvicorn
 
 from src.app import create_app
+from src.core.config import settings
 
 app = create_app()
 
 
 async def run() -> None:
     config = uvicorn.Config(
-        "main:app", host="127.0.0.1", port=8000, reload=False
+        "main:app", host="0.0.0.0", port=settings.PORT, reload=False
     )
     server = uvicorn.Server(config=config)
     tasks = (

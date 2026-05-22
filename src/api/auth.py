@@ -3,6 +3,9 @@ from src.schemas.auth import LoginRequest, LoginResponse
 from src.domain.user.use_cases.authenticate_user import AuthenticateUserUseCase
 from src.core.exceptions.domain_exceptions import AuthenticationError
 from src.schemas.users import User
+from src.core.logging_config import get_logger
+
+logger = get_logger("auth")
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -16,7 +19,12 @@ async def login(credentials: LoginRequest):
         )
         user = result["user"]
         access_token = result["access_token"]
-        
+
+        logger.info(
+            "Пользователь '%s' (id=%s) успешно вошёл в систему",
+            user.username, user.id,
+        )
+
         return LoginResponse(
             access_token=access_token,
             token_type="bearer",
@@ -24,6 +32,10 @@ async def login(credentials: LoginRequest):
             username=user.username
         )
     except AuthenticationError as e:
+        logger.warning(
+            "Неудачная попытка входа для пользователя '%s'",
+            credentials.username,
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=e.detail

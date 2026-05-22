@@ -1,0 +1,19 @@
+services:
+  app:
+    image: fastapi-blog-app
+    volumes:
+      - ./src:/app/src
+      - sqlite_data:/app/data
+      - media_data:/app/media
+    env_file:
+      - .env
+    ports:
+      - '127.0.0.1:8020:8000'
+    build:
+      context: .
+    pull_policy: build
+    entrypoint: sh -c "./start.sh"
+
+volumes:
+  sqlite_data:
+  media_data:

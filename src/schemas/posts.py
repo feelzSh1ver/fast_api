@@ -48,6 +48,7 @@ class Post(PostBase):
     author_id: int
     category_id: Optional[int] = None
     location_id: Optional[int] = None
+    image: Optional[str] = None
 
     class Config:
         from_attributes = True

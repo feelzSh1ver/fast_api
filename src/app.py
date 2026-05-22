@@ -1,14 +1,22 @@
+import os
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.cors import CORSMiddleware
 
 from src.api import categories, comments, users, location, post, auth
+from src.core.config import settings
+from src.core.logging_config import setup_logging
 
 def create_app() -> FastAPI:
-    app = FastAPI(root_path="/api/v1")
+    setup_logging()
+    app = FastAPI(root_path=settings.ROOT_PATH)
+
+    origins = [o.strip() for o in settings.ORIGINS.split(",") if o.strip()] or ["*"]
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
@@ -21,5 +29,11 @@ def create_app() -> FastAPI:
     app.include_router(comments.router)
     app.include_router(location.router)
 
+    # Создаём директорию для медиа-файлов если не существует
+    media_dir = settings.MEDIA_DIR
+    os.makedirs(os.path.join(media_dir, "post_images"), exist_ok=True)
+
+    # Монтируем StaticFiles для раздачи загруженных файлов
+    app.mount("/media", StaticFiles(directory=media_dir), name="media")
 
     return app
