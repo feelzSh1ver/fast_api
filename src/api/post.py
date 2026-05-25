@@ -2,6 +2,7 @@ import os
 import uuid
 import json
 
+from PIL import Image
 from fastapi import APIRouter, status, HTTPException, Depends, UploadFile, File, Form
 from fastapi.responses import HTMLResponse
 from fastapi.responses import FileResponse
@@ -88,17 +89,17 @@ async def delete_post(post_id: int, current_user: User = Depends(get_current_use
         raise HTTPException(status_code=404, detail=e.detail)
 
 
-@router.post("/{post_id}/images") 
+@router.post("/{post_id}/images", response_class=FileResponse) 
 async def upload_post_images(
     post_id: int,
     file1: UploadFile = File(..., description="Первое изображение (обязательно)"),
     file2: UploadFile = File(None, description="Второе изображение (опционально)"),
     file3: UploadFile = File(None, description="Третье изображение (опционально)"),
+    file4: UploadFile = File(None, description="Четвертое изображение (опционально)"), # <-- Добавили четвертый файл
     current_user: User = Depends(get_current_user)
 ):
     """
     Загрузить изображения для поста.
-
     """
 
     try:
@@ -112,7 +113,8 @@ async def upload_post_images(
     except DBPostNotFoundError:
         raise HTTPException(status_code=404, detail=f"Пост с ID {post_id} не найден")
 
-    input_files = [file1, file2, file3]
+    # Собираем все файлы в один список
+    input_files = [file1, file2, file3, file4]
     saved_relative_paths = []
     image_dir = os.path.join(settings.MEDIA_DIR, "post_images")
     os.makedirs(image_dir, exist_ok=True)
@@ -153,20 +155,48 @@ async def upload_post_images(
         
         result_schema = Post.model_validate(post)
         
-
-    first_file_path = os.path.join(settings.MEDIA_DIR, saved_relative_paths[0])
-    
     all_images_urls = json.dumps(result_schema.images)
 
-    return FileResponse(
-        path=first_file_path,
-        media_type=file1.content_type, 
-        headers={
-            "X-Post-Id": str(result_schema.id),
-            "X-Post-Title": result_schema.title,
-            "X-All-Images-Urls": all_images_urls  
-        }
-    )
+    if len(saved_relative_paths) >= 2:
+        opened_images = []
+        total_width = 0
+        max_height = 0
+        
+
+        for rel_path in saved_relative_paths:
+            full_img_path = os.path.join(settings.MEDIA_DIR, rel_path)
+            img = Image.open(full_img_path)
+            opened_images.append(img)
+            
+            total_width += img.width
+            if img.height > max_height:
+                max_height = img.height
+                
+
+        collage = Image.new('RGB', (total_width, max_height))
+        
+
+        current_x = 0
+        for img in opened_images:
+            collage.paste(img, (current_x, 0))
+            current_x += img.width  
+            
+
+        collage_path = os.path.join(image_dir, f"collage_{post_id}.jpg")
+        collage.save(collage_path)
+        
+        return FileResponse(
+            path=collage_path, 
+            media_type="image/jpeg",
+            headers={"X-All-Images-Urls": all_images_urls}
+        )
+    else:
+        first_file_path = os.path.join(settings.MEDIA_DIR, saved_relative_paths[0])
+        return FileResponse(
+            path=first_file_path, 
+            media_type=file1.content_type,
+            headers={"X-All-Images-Urls": all_images_urls}
+        )
 
 
 @router.delete("/{post_id}/images", response_model=Post)
@@ -191,7 +221,7 @@ async def delete_post_images(
                 if os.path.exists(full_path):
                     os.remove(full_path)
 
-        post.images = []  # Очищаем массив
+        post.images = []  
         session.commit()
         session.refresh(post)
         result = Post.model_validate(post)
