@@ -1,5 +1,5 @@
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.post_repository import PostRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.post_repository import PostRepository
 from src.core.exceptions.database_exceptions import PostNotFoundError as DBPostNotFoundError
 from src.core.exceptions.domain_exceptions import PostNotFoundError
 

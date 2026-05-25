@@ -1,5 +1,5 @@
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.user_repository import UserRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.user_repository import UserRepository
 from src.schemas.users import User, UserCreate
 from src.core.exceptions.database_exceptions import UserAlreadyExistsError as DBUserAlreadyExistsError
 from src.core.exceptions.domain_exceptions import UserAlreadyExistsError

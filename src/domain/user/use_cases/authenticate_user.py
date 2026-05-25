@@ -1,5 +1,5 @@
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.user_repository import UserRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.user_repository import UserRepository
 from src.core.security import verify_password, create_access_token
 from src.core.exceptions.domain_exceptions import AuthenticationError
 

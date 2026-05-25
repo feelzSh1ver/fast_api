@@ -40,6 +40,8 @@ class User(BaseModel):
     username: str
     email: str
     is_superuser: bool
+    image: Optional[str] = None
 
     class Config:
         from_attributes = True
+

@@ -1,6 +1,6 @@
 from typing import List
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.location_repository import LocationRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.location_repository import LocationRepository
 from src.schemas.location import Location
 
 class GetLocationsUseCase:

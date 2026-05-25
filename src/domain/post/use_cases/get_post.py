@@ -1,6 +1,6 @@
 from typing import List
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.post_repository import PostRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.post_repository import PostRepository
 from src.schemas.posts import Post
 
 class GetPostsUseCase:

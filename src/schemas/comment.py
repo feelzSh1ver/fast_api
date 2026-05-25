@@ -13,7 +13,6 @@ class CommentBase(BaseModel):
 
 class CommentCreate(CommentBase):
     post_id: int
-    author_id: int
 
 class CommentUpdate(BaseModel):
     text: Optional[str] = Field(None, min_length=1, max_length=1000)
@@ -29,6 +28,7 @@ class Comment(CommentBase):
     author_id: int
     post_id: int
     created_at: datetime
+    image: Optional[str] = None
 
     class Config:
         from_attributes = True

@@ -8,19 +8,19 @@ from alembic import context
 
 sys.path.insert(0, os.path.realpath(os.path.join(os.path.dirname(__file__), '..')))
 
-from src.infrastructure.sqlite.database import Base
+from src.infrastructure.database.database import Base
 from src.core.config import settings
 
-from src.infrastructure.sqlite.models.category import Category
-from src.infrastructure.sqlite.models.comment import Comment
-from src.infrastructure.sqlite.models.location import Location
-from src.infrastructure.sqlite.models.post import Post
-from src.infrastructure.sqlite.models.user import User
+from src.infrastructure.database.models.category import Category
+from src.infrastructure.database.models.comment import Comment
+from src.infrastructure.database.models.location import Location
+from src.infrastructure.database.models.post import Post
+from src.infrastructure.database.models.user import User
 
 config = context.config
 
 # Переопределяем URL из Pydantic-Settings
-config.set_main_option("sqlalchemy.url", settings.SQLITE_URL)
+config.set_main_option("sqlalchemy.url", settings.POSTGRES_URL)
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

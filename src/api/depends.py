@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from fastapi import Depends
 
-from src.infrastructure.sqlite.database import get_db
+from src.infrastructure.database.database import get_db
 from src.domain.category.use_cases.create_category import CreateCategoryUseCase
 from src.domain.category.use_cases.delete_category import DeleteCategoryUseCase
 from src.domain.category.use_cases.get_category import GetCategoriesUseCase, GetPublishedCategoriesUseCase

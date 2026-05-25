@@ -3,8 +3,8 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer
 from sqlalchemy.orm import Session
 
-from src.infrastructure.sqlite.database import get_db
-from src.infrastructure.sqlite.repositories.user_repository import UserRepository
+from src.infrastructure.database.database import get_db
+from src.infrastructure.database.repositories.user_repository import UserRepository
 from src.core.security import decode_access_token
 from src.core.exceptions.database_exceptions import UserNotFoundError
 from src.schemas.users import User

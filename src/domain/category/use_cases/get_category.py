@@ -1,6 +1,6 @@
 from typing import List
-from src.infrastructure.sqlite.database import database
-from src.infrastructure.sqlite.repositories.category_repository import CategoryRepository
+from src.infrastructure.database.database import database
+from src.infrastructure.database.repositories.category_repository import CategoryRepository
 from src.schemas.category import Category
 
 class GetCategoriesUseCase:
